@@ -1445,46 +1445,81 @@
     }
 
 
+    
+    /* --- WALKING CAT ON TOP OF FOOTER --- */
+    #catTrack {
+      --cat-size: 64px;     /* cat size */
+      --cat-lift: 4px;      /* raise/lower the cat so its feet touch the footer */
+      --walk-time: 16s;     /* time for one full round trip (bigger = slower) */
+    
+      position: absolute;
+      left: 8px;
+      bottom: calc(100% - var(--cat-lift));
+      width: calc(50% - 48px);   /* stops before the Ask AI button in the middle */
+      height: var(--cat-size);
+      pointer-events: none;
+    }
+    
     #hiddenCatWrapper {
-      justify-content: space-around;
-      position: fixed !important;
-      margin-top: -140px !important;
-      top: 65px !important;
-      left: 40px !important;
-      right: auto !important;
-      transform: none !important;
-      width: 70px !important;
-      height: 90px !important;
-      z-index: 10000 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      overflow: visible !important;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: var(--cat-size);
+      height: var(--cat-size);
+      pointer-events: auto;
+      animation: catWalk var(--walk-time) linear infinite;
     }
-
-    /* Keep your image filling this layout container cleanly */
-    #footerEasterEggCat img {
-      width: 80px !important;
-      height: 80px !important;
-    }
-
-    /* Tap target for the cat image element */
+    
+    /* Turns the cat around at each end */
     #footerEasterEggCat {
+      width: 100%;
+      height: 100%;
       cursor: pointer;
       user-select: none;
-      width: 90px;
-      height: 90px;
+      -webkit-tap-highlight-color: transparent;
+      animation: catFlip var(--walk-time) linear infinite;
     }
-
-    /* Speech Bubble Layout Styling */
+    
+    /* Little trot: bounce + tilt */
+    #footerEasterEggCat img {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-touch-callout: none;
+      transform-origin: 50% 100%;
+      animation: catBob 0.4s ease-in-out infinite alternate;
+    }
+    
+    @keyframes catWalk {
+      0%   { left: 0; }
+      50%  { left: calc(100% - var(--cat-size)); }
+      100% { left: 0; }
+    }
+    
+    /* If your cat walks backwards, swap scaleX(1) and scaleX(-1) here */
+    @keyframes catFlip {
+      0%, 49.99%  { transform: scaleX(1); }
+      50%, 100%   { transform: scaleX(-1); }
+    }
+    
+    @keyframes catBob {
+      0%   { transform: translateY(0) rotate(-3deg); }
+      100% { transform: translateY(-4px) rotate(3deg); }
+    }
+    
+    /* Freeze the cat while the message is open */
+    #hiddenCatWrapper.cat-paused,
+    #hiddenCatWrapper.cat-paused * {
+      animation-play-state: paused;
+    }
+    
+    /* Speech bubble follows the cat */
     .cat-bubble {
       position: absolute;
-      bottom: 100px; 
-      
-      /* 🌟 CHANGED: Anchors bubble alignment metrics from the left */
-      left: -20px;
-      right: auto;
-      
+      bottom: calc(var(--cat-size) + 8px);
+      left: 0;
       background: #ffffff;
       border: 2px solid #ba0c2f;
       border-radius: 12px;
@@ -1495,25 +1530,24 @@
       box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
       pointer-events: auto;
       z-index: 2491;
-      
+    
       opacity: 0;
       transform: translateY(10px) scale(0.9);
       visibility: hidden;
       transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s, visibility 0.2s;
     }
-
+    
     .cat-bubble.show-bubble {
       opacity: 1 !important;
       transform: translateY(0) scale(1) !important;
       visibility: visible !important;
     }
-
-    /* 🌟 CHANGED: Moved caret arrow indicators to look clean on the left edge */
+    
     .cat-bubble::after {
       content: '';
       position: absolute;
       bottom: -8px;
-      left: 40px; /* Swapped right to left placement pointer */
+      left: 24px;
       border-width: 8px 8px 0;
       border-style: solid;
       border-color: #ffffff transparent;
@@ -1523,13 +1557,19 @@
       content: '';
       position: absolute;
       bottom: -11px;
-      left: 39px; /* Swapped right to left placement pointer shadow */
+      left: 23px;
       border-width: 9px 9px 0;
       border-style: solid;
       border-color: #ba0c2f transparent;
       display: block;
       z-index: -1;
     }
+    
+    @media (prefers-reduced-motion: reduce) {
+      #hiddenCatWrapper, #footerEasterEggCat, #footerEasterEggCat img { animation: none; }
+    }
+
+
 
 
 
@@ -2524,13 +2564,15 @@
     <span>Calendar</span>
   </a>
 
-  <div id="hiddenCatWrapper">
-    <div id="catSpeechBubble" class="cat-bubble">
-      🐱 Meow! Planning to explore Miri... 
-      <a href="https://drive.google.com/file/d/1qdKtmUq7ARistQjhio6wizbWPW3FkGXX/view?usp=sharing" target="_blank" rel="noopener noreferrer" style="color: #ba0c2f; font-weight: bold; text-decoration: none;">click here! ✨</a>
-    </div>
-    <div id="footerEasterEggCat" onclick="toggleCatMessage()">
-      <img src="https://lh3.googleusercontent.com/d/1ZxmXuZKu0RWtLojHfbKJd4mx8Ketan7n" alt="Cute Cat Assistant" style="width: 90px; height: 90px; display: block;">
+  <div id="catTrack">
+    <div id="hiddenCatWrapper">
+      <div id="catSpeechBubble" class="cat-bubble">
+        🐱 Meow! Planning to explore Miri... 
+        <a href="https://drive.google.com/file/d/1qdKtmUq7ARistQjhio6wizbWPW3FkGXX/view?usp=sharing" target="_blank" rel="noopener noreferrer" style="color: #ba0c2f; font-weight: bold; text-decoration: none;">click here! ✨</a>
+      </div>
+      <div id="footerEasterEggCat" onclick="toggleCatMessage()">
+        <img src="https://lh3.googleusercontent.com/d/1ZxmXuZKu0RWtLojHfbKJd4mx8Ketan7n" alt="Cute Cat Assistant" draggable="false">
+      </div>
     </div>
   </div>
 
@@ -3673,7 +3715,10 @@
 
     // --- ADDITIONAL CAT COMPONENT HANDLER LOGIC ---
     function toggleCatMessage() {
-      document.getElementById('catSpeechBubble').classList.toggle('show-bubble');
+      const bubble = document.getElementById('catSpeechBubble');
+      const walker = document.getElementById('hiddenCatWrapper');
+      const isOpen = bubble.classList.toggle('show-bubble');
+      walker.classList.toggle('cat-paused', isOpen); // pause walking while message is open
     }
 
     function triggerAiFromCat(event) {
@@ -3766,18 +3811,19 @@
       window.addEventListener('touchend', handleTouchEnd);
 
       // 🌟 Dismiss the cat bubble when clicking outside it!
-      window.addEventListener('touchstart', function(event) {
-        const catWrapper = document.getElementById('hiddenCatWrapper');
-        const catBubble = document.getElementById('catSpeechBubble');
-        
-        if (catBubble && catBubble.classList.contains('show-bubble')) {
-          if (catWrapper && !catWrapper.contains(event.target)) {
-            catBubble.classList.remove('show-bubble');
+      ['touchstart', 'click'].forEach(evt => {
+        window.addEventListener(evt, function(event) {
+          const catWrapper = document.getElementById('hiddenCatWrapper');
+          const catBubble = document.getElementById('catSpeechBubble');
+      
+          if (catBubble && catBubble.classList.contains('show-bubble')) {
+            if (catWrapper && !catWrapper.contains(event.target)) {
+              catBubble.classList.remove('show-bubble');
+              catWrapper.classList.remove('cat-paused');
+            }
           }
-        }
-      }, { passive: true });
-
-    });
+        }, { passive: true });
+      });
 
     document.addEventListener('DOMContentLoaded', () => {
     // Target the structural inner cards of your three modal setups
