@@ -2133,8 +2133,8 @@
 .gift-card {
   position: relative;
   width: 100%;
-  max-width: 340px;
-  max-height: 92dvh;
+  max-width: 360px;
+  max-height: 94dvh;
   overflow-y: auto;
   background: var(--cream);
   border: 2px solid var(--gold);
@@ -2150,7 +2150,9 @@
 
 .gift-qr {
   width: 100%;
-  max-width: 260px;
+  aspect-ratio: 902 / 1281;
+  max-height: calc(94dvh - 170px);
+  object-fit: contain;
   display: block;
   margin: 0 auto 12px auto;
   border-radius: 8px;
@@ -2721,7 +2723,7 @@
   <div class="gift-card">
     <button type="button" class="dress-image-close" onclick="closeGiftModal()">✕</button>
     <div class="dress-image-title">DuitNow QR Gift</div>
-    <img src="https://lh3.googleusercontent.com/d/1JZS9yx1ax4lT-Q_VjakVWSvEdT_ws3KA" alt="DuitNow QR" class="gift-qr">
+    <img src="https://lh3.googleusercontent.com/d/12T2xhuner9MK5jfkb6h2DkDuXLqt0ZLT" alt="DuitNow QR" class="gift-qr">
     <p class="gift-note">Your presence is the greatest gift. Gifts are never necessary, but if you wish to contribute, scan the QR above.</p>
   </div>
 </div>
@@ -3849,8 +3851,8 @@ function goToContactSection() {
         if (showQr) {
           botBubble.innerHTML += `
             <div style="margin-top: 12px; text-align: center; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #eee;">
-              <p style="font-size: 11px; color:#555; margin: 0 0 8px 0; font-weight: bold;">DuitNow QR Gift Contribution</p>
-              <img src="https://lh3.googleusercontent.com/d/1JZS9yx1ax4lT-Q_VjakVWSvEdT_ws3KA" alt="Wedding QR" style="width: 100%; max-width: 180px; display: block; margin: 0 auto; border-radius: 4px;">
+              <p style="font-size: 11px; color:#555; margin: 0 0 8px 0; font-weight: bold;">DuitNow QR Gift</p>
+              <img src="https://lh3.googleusercontent.com/d/12T2xhuner9MK5jfkb6h2DkDuXLqt0ZLT" alt="Wedding QR" style="width: 100%; max-width: 220px; aspect-ratio: 902 / 1281; object-fit: contain; display: block; margin: 0 auto; border-radius: 4px;">
             </div>
           `;
         }
