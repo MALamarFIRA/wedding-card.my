@@ -1611,34 +1611,38 @@
     
     /* Clicking text STILL checks the box gracefully, but tooltip is immune */
     .checkbox-text-wrapper {
-      flex: 1;
+      display: inline;            /* no flex:1 anymore */
       cursor: pointer;
       word-break: break-word;
       font-size: 12px !important;
       -webkit-tap-highlight-color: transparent;
     }
 
+    .checkbox-text-flow {
+      flex: 1;
+      min-width: 0;
+    }
+
     .info-btn {
+      display: inline;
       background: none;
       border: none;
-      padding: 2px;
-      margin-top: 1px;
+      padding: 0 0 0 6px;
       color: #888;
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
-      flex-shrink: 0;
+      vertical-align: middle;
       line-height: 1;
       -webkit-tap-highlight-color: transparent;
     }
+    .info-btn:hover,
     .info-btn[aria-expanded="true"] { color: var(--maroon); }
     
-    /* Speech bubble with the tiny pointer (bump) */
     .info-bubble {
       position: absolute;
       bottom: calc(100% + 8px);
-      right: 0;
-      width: 92%;
-      max-width: 280px;
+      left: 0;
+      width: 100%;
       background: var(--dark-text);
       color: var(--white);
       padding: 10px 14px;
@@ -1649,17 +1653,18 @@
       box-shadow: 0 4px 15px rgba(0,0,0,0.2);
       opacity: 0;
       visibility: hidden;
+      pointer-events: none;
       transform: translateY(6px);
       transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
       z-index: 99;
     }
     
-    /* the little bump pointing down at the ? icon */
+    /* tiny pointer; its position is set by JS so it always points at the ? */
     .info-bubble::after {
       content: "";
       position: absolute;
       top: 100%;
-      right: 6px;               /* aligns with the ? icon */
+      left: var(--tail-x, 20px);
       border-width: 7px 7px 0 7px;
       border-style: solid;
       border-color: var(--dark-text) transparent transparent transparent;
@@ -2520,25 +2525,18 @@
           <div class="form-group"><label for="wishes">Wishes</label><textarea id="wishes" rows="3" placeholder="Write wishes here..."></textarea></div>
 
           <div id="attendanceDependentWrapper" class="conditional-field" style="position: relative;">
-              <div class="checkbox-group">
-                <input type="checkbox" id="toggleEmailCheckbox">
-              
-                <!-- label for= makes the text tick/untick the checkbox -->
-                <label for="toggleEmailCheckbox" class="checkbox-text-wrapper">
-                  (Optional) I agree to receive my seating information via email.
-                </label>
-              
-                <!-- ? icon is a separate button, so it never toggles the checkbox -->
-                <button type="button" class="info-btn" id="emailInfoBtn"
-                        aria-label="Why provide email?" aria-expanded="false">
-                  <i class="fa-regular fa-circle-question"></i>
-                </button>
-              
-                <div class="info-bubble" id="emailInfoBubble" role="tooltip">
-                  Provide your email to receive your seating information before the wedding.
-                  If you don't provide an email, we may not be able to send these details in advance.
-                </div>
+            <div class="checkbox-group">
+              <input type="checkbox" id="toggleEmailCheckbox">
+            
+              <div class="checkbox-text-flow">
+                <label for="toggleEmailCheckbox" class="checkbox-text-wrapper">(Optional) I agree to receive my seating information via email.</label><button type="button" class="info-btn" id="emailInfoBtn" aria-label="Why provide email?" aria-expanded="false"><i class="fa-regular fa-circle-question"></i></button>
               </div>
+            
+              <div class="info-bubble" id="emailInfoBubble" role="tooltip">
+                Provide your email to receive your seating information before the wedding.
+                If you don't provide an email, we may not be able to send these details in advance.
+              </div>
+            </div>
             
             <div class="email-container-wrapper" id="emailFieldWrapper">
               <div class="form-group">
@@ -2798,24 +2796,47 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const infoBtn = document.getElementById('emailInfoBtn');
-  const infoBubble = document.getElementById('emailInfoBubble');
-  if (!infoBtn || !infoBubble) return;
+  const btn = document.getElementById('emailInfoBtn');
+  const bubble = document.getElementById('emailInfoBubble');
+  if (!btn || !bubble) return;
 
-  infoBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const open = infoBubble.classList.toggle('show');
-    infoBtn.setAttribute('aria-expanded', open);
-  });
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  // Tap anywhere else to close it
-  document.addEventListener('click', (e) => {
-    if (!infoBubble.contains(e.target) && !infoBtn.contains(e.target)) {
-      infoBubble.classList.remove('show');
-      infoBtn.setAttribute('aria-expanded', 'false');
-    }
-  });
+  function placeTail() {
+    const b = btn.getBoundingClientRect();
+    const p = bubble.getBoundingClientRect();
+    let x = b.left + b.width / 2 - p.left - 7;
+    x = Math.max(10, Math.min(x, p.width - 24));   // keep tail inside bubble
+    bubble.style.setProperty('--tail-x', x + 'px');
+  }
+  function show() {
+    placeTail();
+    bubble.classList.add('show');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+  function hide() {
+    bubble.classList.remove('show');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+
+  if (canHover) {
+    // PC: show on hover (and keyboard focus)
+    btn.addEventListener('mouseenter', show);
+    btn.addEventListener('mouseleave', hide);
+    btn.addEventListener('focus', show);
+    btn.addEventListener('blur', hide);
+    btn.addEventListener('click', e => e.preventDefault());
+  } else {
+    // Phone/tablet: tap to toggle, tap elsewhere to close
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      bubble.classList.contains('show') ? hide() : show();
+    });
+    document.addEventListener('click', e => {
+      if (!bubble.contains(e.target) && !btn.contains(e.target)) hide();
+    });
+  }
 });
 
   
