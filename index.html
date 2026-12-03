@@ -1611,66 +1611,66 @@
     
     /* Clicking text STILL checks the box gracefully, but tooltip is immune */
     .checkbox-text-wrapper {
+      flex: 1;
       cursor: pointer;
-      display: inline;
       word-break: break-word;
       font-size: 12px !important;
+      -webkit-tap-highlight-color: transparent;
     }
-    
-    /* Tooltip layout alignment settings */
-    .info-tooltip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+
+    .info-btn {
+      background: none;
+      border: none;
+      padding: 2px;
+      margin-top: 1px;
       color: #888;
-      cursor: help;
-      font-size: 13px;
-      margin-top: 3px; /* Keeps question mark aligned horizontally with the text row */
+      font-size: 16px;
+      cursor: pointer;
       flex-shrink: 0;
-      vertical-align: middle;
+      line-height: 1;
+      -webkit-tap-highlight-color: transparent;
     }
+    .info-btn[aria-expanded="true"] { color: var(--maroon); }
     
-    /* 📱 MOBILE CENTERING: The main text bubble popup styling */
-    .info-tooltip::after {
-      content: "Provide your email to receive your seating information before the wedding. If you don't provide an email, we may not be able to send these details in advance.";
+    /* Speech bubble with the tiny pointer (bump) */
+    .info-bubble {
       position: absolute;
-      
-      /* Centering relative to the parent wrapper box boundary frame */
-      bottom: 105%; /* Sits cleanly above your checkbox layout row */
-      left: 0;
+      bottom: calc(100% + 8px);
       right: 0;
-      margin: 0 auto; /* Pure CSS centering calculation */
-      
-      width: 92%; /* Responsive matching edge cushions across any device display */
-      max-width: 320px; /* Looks balanced on larger phones */
-      
-      background-color: var(--dark-text);
+      width: 92%;
+      max-width: 280px;
+      background: var(--dark-text);
       color: var(--white);
       padding: 10px 14px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 11px;
-      line-height: 1.45;
-      white-space: normal;
-      text-align: justify;
+      line-height: 1.5;
+      text-align: left;
       box-shadow: 0 4px 15px rgba(0,0,0,0.2);
       opacity: 0;
-      pointer-events: none;
-      transition: all 0.3s ease;
+      visibility: hidden;
+      transform: translateY(6px);
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
       z-index: 99;
     }
     
+    /* the little bump pointing down at the ? icon */
+    .info-bubble::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      right: 6px;               /* aligns with the ? icon */
+      border-width: 7px 7px 0 7px;
+      border-style: solid;
+      border-color: var(--dark-text) transparent transparent transparent;
+    }
     
-    /* Show tooltip details on hover */
-    .info-tooltip:hover::after,
-    .info-tooltip:hover::before {
+    .info-bubble.show {
       opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
     }
-
-    .fa-circle-question:before, .fa-question-circle:before {
-    content: "\f059";
-    bottom: 10% !important;
-    position: absolute !important;
-    }
+    
 
     /* Center wrapper container for the button */
     .wish-button-container {
@@ -2520,15 +2520,25 @@
           <div class="form-group"><label for="wishes">Wishes</label><textarea id="wishes" rows="3" placeholder="Write wishes here..."></textarea></div>
 
           <div id="attendanceDependentWrapper" class="conditional-field" style="position: relative;">
-            <div class="checkbox-group">
-              <input type="checkbox" id="toggleEmailCheckbox">
-              <div class="checkbox-text-wrapper">
-                (Optional) I agree to receive my seating information via email.
-                <span class="info-tooltip" aria-label="Why provide email?">
+              <div class="checkbox-group">
+                <input type="checkbox" id="toggleEmailCheckbox">
+              
+                <!-- label for= makes the text tick/untick the checkbox -->
+                <label for="toggleEmailCheckbox" class="checkbox-text-wrapper">
+                  (Optional) I agree to receive my seating information via email.
+                </label>
+              
+                <!-- ? icon is a separate button, so it never toggles the checkbox -->
+                <button type="button" class="info-btn" id="emailInfoBtn"
+                        aria-label="Why provide email?" aria-expanded="false">
                   <i class="fa-regular fa-circle-question"></i>
-                </span>
+                </button>
+              
+                <div class="info-bubble" id="emailInfoBubble" role="tooltip">
+                  Provide your email to receive your seating information before the wedding.
+                  If you don't provide an email, we may not be able to send these details in advance.
+                </div>
               </div>
-            </div>
             
             <div class="email-container-wrapper" id="emailFieldWrapper">
               <div class="form-group">
@@ -2787,6 +2797,28 @@
 </div>
 
 <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const infoBtn = document.getElementById('emailInfoBtn');
+  const infoBubble = document.getElementById('emailInfoBubble');
+  if (!infoBtn || !infoBubble) return;
+
+  infoBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const open = infoBubble.classList.toggle('show');
+    infoBtn.setAttribute('aria-expanded', open);
+  });
+
+  // Tap anywhere else to close it
+  document.addEventListener('click', (e) => {
+    if (!infoBubble.contains(e.target) && !infoBtn.contains(e.target)) {
+      infoBubble.classList.remove('show');
+      infoBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+});
+
+  
 // --- MORE MENU ---
 function openMoreModal() { document.getElementById('moreModal').classList.add('active'); }
 function closeMoreModal() { document.getElementById('moreModal').classList.remove('active'); }
@@ -2818,11 +2850,6 @@ function goToContactSection() {
   }, 300);
 }
 
-
-
-
-
-  
   // --- COPY VENUE + OPEN GRAB ---
   function openGrabToVenue() {
     const VENUE_TEXT = "Eastwood Valley Golf & Country Club - Club House";
@@ -2884,12 +2911,6 @@ function goToContactSection() {
     setTimeout(() => el.remove(), 2500);
   }
 
-
-
-
-
-
-  
   // --- Gentle snowfall (lightweight, plain CSS/JS — no jQuery/GSAP needed) ---
   (function () {
     var wrapper = document.getElementById('snowWrapper');
@@ -3331,7 +3352,8 @@ function goToContactSection() {
       overlay.onclick = (e) => { if (e.target === overlay) closePopup(); };
     }
 
-    function closeRSVP() { 
+    function closeRSVP() {
+      document.getElementById('emailInfoBubble')?.classList.remove('show');
       // Force the browser to drop focus so it doesn't jump the background page
       if (document.activeElement) {
         document.activeElement.blur();
