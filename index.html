@@ -2161,6 +2161,14 @@
 
 .gift-note { font-size: 11.5px; color: #666; line-height: 1.5; }
 
+.extra-guests-hint {
+  display: block;
+  font-size: 11px;
+  color: #888;
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
   </style>
 </head>
 
@@ -2502,6 +2510,13 @@
               <button type="button" class="pax-btn" onclick="changePax(1)">+</button>
             </div>
           </div>
+
+          <div class="form-group" id="extraGuestsGroup" style="display: none;">
+            <label for="extraGuestNames">Names of Extra Guests <span style="color: var(--maroon);">*</span></label>
+            <input type="text" id="extraGuestNames" placeholder="e.g., Ali, Siti" autocomplete="off">
+            <small class="extra-guests-hint" id="extraGuestsHint"></small>
+          </div>
+          
           <div class="form-group"><label for="wishes">Wishes</label><textarea id="wishes" rows="3" placeholder="Write wishes here..."></textarea></div>
 
           <div id="attendanceDependentWrapper" class="conditional-field" style="position: relative;">
@@ -3403,6 +3418,8 @@ function goToContactSection() {
       if (paxField) paxField.style.display = 'none';
       if (emailDependentWrapper) emailDependentWrapper.style.display = 'none';
       if (emailWrapper) emailWrapper.classList.remove('show');
+
+      updateExtraGuestsField();
     }
 
     function handlePassportCardFlip(event) {
@@ -3413,8 +3430,44 @@ function goToContactSection() {
     function toggleMapMenu(event) { event.stopPropagation(); document.getElementById('mapSelectionMenu').classList.toggle('active'); }
     function toggleCalendarMenu(event) { if (event.target.closest('.calendar-option')) return; document.getElementById('calendarSelectionMenu').classList.toggle('active'); }
 
-    function changePax(amt) { const input = document.getElementById('paxCount'); let val = (parseInt(input.value) || 1) + amt; if (val >= 1 && val <= 8) input.value = val; }
-    function validatePaxInput(input) { let val = parseInt(input.value); if (val > 8) input.value = 8; else if (val < 1 || isNaN(val)) if (input.value !== "") input.value = 1; }
+    function changePax(amt) {
+      const input = document.getElementById('paxCount');
+      let val = (parseInt(input.value) || 1) + amt;
+      if (val >= 1 && val <= 8) input.value = val;
+      updateExtraGuestsField();
+    }
+
+    // --- EXTRA GUEST NAMES (shows when attending with pax > 1) ---
+    function updateExtraGuestsField() {
+      const group = document.getElementById('extraGuestsGroup');
+      const input = document.getElementById('extraGuestNames');
+      const hint = document.getElementById('extraGuestsHint');
+      if (!group || !input) return;
+    
+      const attending = document.getElementById('attendance').value === 'attend';
+      const pax = parseInt(document.getElementById('paxCount').value) || 1;
+      const extra = pax - 1;
+    
+      if (attending && extra >= 1) {
+        const samples = ["Ali", "Siti", "Ahmad", "Aisyah", "Hafiz", "Nurul", "Farid"];
+        group.style.display = 'block';
+        input.required = true;
+        input.placeholder = "e.g., " + samples.slice(0, extra).join(", ");
+        hint.innerText = extra === 1
+          ? "Please enter the name of your 1 extra guest."
+          : "Please enter the names of your " + extra + " extra guests, separated by commas.";
+      } else {
+        group.style.display = 'none';
+        input.required = false;
+        input.value = '';
+      }
+    }
+    function validatePaxInput(input) {
+      let val = parseInt(input.value);
+      if (val > 8) input.value = 8;
+      else if (val < 1 || isNaN(val)) if (input.value !== "") input.value = 1;
+      updateExtraGuestsField();
+    }
 
     function toggleAttendanceFields(val) {
       const displayStyle = val === 'attend' ? 'block' : 'none';
@@ -3437,6 +3490,8 @@ function goToContactSection() {
           emailInput.required = false; // 🟢 Clear restriction if they select "Unable to attend"
         }
       }
+
+      updateExtraGuestsField();
     }
 
     function toggleMusic() {
@@ -3599,6 +3654,21 @@ function goToContactSection() {
 
     function submitRSVP(event) {
       event.preventDefault();
+
+      // Validate extra guest names match the pax count
+      const attendingNow = document.getElementById('attendance').value === 'attend';
+      const paxNow = parseInt(document.getElementById('paxCount').value) || 1;
+      const extraNamesRaw = document.getElementById('extraGuestNames').value.trim();
+      
+      if (attendingNow && paxNow > 1) {
+        const names = extraNamesRaw.split(',').map(n => n.trim()).filter(n => n !== '');
+        if (names.length !== paxNow - 1) {
+          alert("You selected " + paxNow + " pax, so please enter the names of " + (paxNow - 1) + " extra guest" + (paxNow - 1 > 1 ? "s" : "") + ", separated by commas (e.g., Ali, Siti).");
+          document.getElementById('extraGuestNames').focus();
+          return;
+        }
+      }
+      
       const submitBtn = event.target.querySelector('button[type="submit"]');
       const originalText = submitBtn.innerText;
       submitBtn.innerText = "SAVING RSVP..."; submitBtn.disabled = true;
@@ -3614,7 +3684,11 @@ function goToContactSection() {
         status: status === 'attend' ? 'Attending' : 'Not Attending',
         pax: status === 'attend' ? document.getElementById('paxCount').value : '0',
         email: extractedEmail, 
-        wishes: rawWishes
+        wishes: rawWishes,
+        extraGuests: (status === 'attend' && parseInt(document.getElementById('paxCount').value) > 1)
+          ? document.getElementById('extraGuestNames').value.split(',').map(n => n.trim()).filter(n => n).join(', ')
+          : ''
+
       };
     
       const webAppUrl = "https://script.google.com/macros/s/AKfycbzI-ENWNr5K1naIwyvpCgd7wi_g87ez1Z81gJsdkxJ09Lu80SyZ0yPkVdhoeKUKKwnZ/exec"; 
