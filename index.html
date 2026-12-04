@@ -2307,6 +2307,17 @@
   .chips-arrow { display: flex; }
 }
 
+.flip-card-inner {
+  touch-action: pan-y;        /* vertical scroll stays native, horizontal is ours */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* While dragging, follow the finger with no easing */
+.flip-card-inner.is-dragging {
+  transition: none !important;
+}
+
   </style>
 </head>
 
@@ -3782,8 +3793,10 @@ function goToContactSection() {
 
       updateExtraGuestsField();
     }
-
+  
+    let passportDragMoved = false;   // add this line above the function
     function handlePassportCardFlip(event) {
+      if (passportDragMoved) return;
       if (event.target.closest('.barcode-area') || event.target.closest('#mapSelectionMenu')) return;
       document.getElementById('passportFlipCard').classList.toggle('flipped');
     }
@@ -4701,6 +4714,97 @@ document.addEventListener('keydown', function (e) {
       toggleWishModal(false); 
     }
   }
+
+
+  // --- PASSPORT: SWIPE TO FLIP (follows the finger, tap still works) ---
+document.addEventListener('DOMContentLoaded', () => {
+  const card = document.getElementById('passportFlipCard');
+  if (!card) return;
+
+  const START_THRESHOLD = 8;   // 🔧 px of sideways movement before a drag begins
+  const FLIP_ANGLE = 60;       // 🔧 degrees past which release completes the flip
+  const FLICK_SPEED = 0.5;     // 🔧 px/ms; a quick flick also flips
+
+  let tracking = false, dragging = false, pid = null;
+  let startX = 0, startY = 0, lastX = 0, lastT = 0;
+  let velocity = 0, base = 0, width = 1, angle = 0;
+
+  card.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    tracking = true;
+    dragging = false;
+    pid = e.pointerId;
+    startX = lastX = e.clientX;
+    startY = e.clientY;
+    lastT = performance.now();
+    velocity = 0;
+    base = card.classList.contains('flipped') ? 180 : 0;
+    angle = base;
+    width = card.getBoundingClientRect().width || 1;
+  });
+
+  card.addEventListener('pointermove', (e) => {
+    if (!tracking || e.pointerId !== pid) return;
+
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    if (!dragging) {
+      // Mostly vertical? Let the page scroll instead
+      if (Math.abs(dy) > START_THRESHOLD && Math.abs(dy) > Math.abs(dx)) {
+        tracking = false;
+        return;
+      }
+      if (Math.abs(dx) < START_THRESHOLD) return;
+
+      dragging = true;
+      card.setPointerCapture(pid);
+      card.classList.add('is-dragging');
+    }
+
+    const now = performance.now();
+    velocity = (e.clientX - lastX) / Math.max(now - lastT, 1);
+    lastX = e.clientX;
+    lastT = now;
+
+    // Full card-width swipe = 180° turn. Swipe left turns it forward.
+    angle = Math.max(0, Math.min(180, base - (dx / width) * 180));
+    card.style.transform = `rotateY(${angle}deg)`;
+  });
+
+  function finishDrag(cancelled) {
+    if (!tracking) return;
+    tracking = false;
+    if (!dragging) return;          // it was a plain tap, so the onclick handles it
+    dragging = false;
+
+    if (card.hasPointerCapture(pid)) card.releasePointerCapture(pid);
+
+    const moved = Math.abs(angle - base);
+    const fast = base === 0 ? velocity < -FLICK_SPEED : velocity > FLICK_SPEED;
+    const shouldFlip = !cancelled && (moved > FLIP_ANGLE || (fast && moved > 10));
+
+    // Re-enable the transition, then hand control back to the CSS class
+    card.classList.remove('is-dragging');
+    void card.offsetWidth;          // force reflow so it animates from where the finger left it
+    card.style.transform = '';
+
+    const goFlipped = shouldFlip ? base === 0 : base === 180;
+    card.classList.toggle('flipped', goFlipped);
+
+    // Block the click that follows a drag (including links inside the card)
+    passportDragMoved = true;
+    setTimeout(() => { passportDragMoved = false; }, 80);
+  }
+
+  card.addEventListener('pointerup', () => finishDrag(false));
+  card.addEventListener('pointercancel', () => finishDrag(true));
+
+  // Safety net: swallow any click that sneaks through right after a drag
+  card.addEventListener('click', (e) => {
+    if (passportDragMoved) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+});
   </script>
 </body>
 </html>
