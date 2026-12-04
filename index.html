@@ -2230,6 +2230,44 @@
   .gift-qr { max-height: calc(100dvh - 215px); }
 }
 
+.chips-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* Arrow buttons: hidden by default, shown only on PC (mouse devices) */
+.chips-arrow {
+  display: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  color: var(--maroon);
+  font-size: 11px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  z-index: 5;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.chips-arrow:hover {
+  background: var(--maroon);
+  color: var(--gold);
+}
+
+.chips-arrow-left  { left: -8px; }
+.chips-arrow-right { right: -8px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .chips-arrow { display: flex; }
+}
+
   </style>
 </head>
 
@@ -2632,6 +2670,10 @@
       <div class="central-suggestion-board" id="centralSuggestions" style="width: 100%; box-sizing: border-box;">
         <h4 class="suggestion-title" style="margin-bottom: 8px;"><i class="fa-solid fa-wand-magic-sparkles"></i> How can I help you?</h4>
         
+        <div class="chips-wrapper">
+        <button type="button" class="chips-arrow chips-arrow-left" onclick="scrollChips(-1)" aria-label="Scroll left">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
         <div class="chips-scroll-container">
           <div class="chips-row">
             <div class="suggestion-chip" onclick="useSuggestion('How can I rent a car in Miri?')">🚗 Rent a Car</div>
@@ -2646,11 +2688,16 @@
           </div>
           
           <div class="chips-row">
-            <div class="suggestion-chip" onclick="useSuggestion('How to send gift?')">🎁 Send Gift(Salam Kaut)</div>
+            <div class="suggestion-chip" onclick="useSuggestion('How to send gift?')">🎁 Send Gift (Salam Kaut)</div>
             <div class="suggestion-chip" onclick="useSuggestion('What is the estimated Grab fare from the airport?')">🚕 Airport Grab Fare</div>
             <div class="suggestion-chip" onclick="useSuggestion('Who should I contact?')">📞 Contact Crew Assistant</div>
           </div>
         </div>
+        <button type="button" class="chips-arrow chips-arrow-right" onclick="scrollChips(1)" aria-label="Scroll right">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+        
       </div>
     </div>
 
@@ -2778,7 +2825,7 @@
     <div class="more-list">
       <button type="button" class="more-item" onclick="openGiftFromMore()">
         <span class="more-icon"><i class="fa-solid fa-gift"></i></span>
-        <span class="more-text"><b>Send Gift(Salam Kaut)</b><small>Show DuitNow QR</small></span>
+        <span class="more-text"><b>Send Gift (Salam Kaut)</b><small>Show DuitNow QR</small></span>
         <i class="fa-solid fa-chevron-right more-arrow"></i>
       </button>
 
@@ -2857,6 +2904,62 @@
 </div>
 
 <script>
+// --- SUGGESTION CHIPS: AUTO-SCROLL + PC ARROWS ---
+let chipsRaf = null;
+let chipsPos = 0;
+let chipsDir = 1;
+let chipsStopped = true;
+const CHIPS_SPEED = 0.4;   // 🔧 higher = faster
+
+function startChipsAutoScroll() {
+  const box = document.querySelector('.chips-scroll-container');
+  if (!box) return;
+
+  stopChipsAutoScroll();
+  chipsStopped = false;
+  chipsPos = 0;
+  chipsDir = 1;
+  box.scrollLeft = 0;
+
+  function step() {
+    if (chipsStopped) return;
+    const max = box.scrollWidth - box.clientWidth;
+    if (max > 0) {
+      chipsPos += CHIPS_SPEED * chipsDir;
+      if (chipsPos >= max) { chipsPos = max; chipsDir = -1; }  // reached the end, go back
+      else if (chipsPos <= 0) { chipsPos = 0; chipsDir = 1; }  // reached the start, go forward
+      box.scrollLeft = chipsPos;
+    }
+    chipsRaf = requestAnimationFrame(step);
+  }
+  chipsRaf = requestAnimationFrame(step);
+}
+
+function stopChipsAutoScroll() {
+  chipsStopped = true;
+  if (chipsRaf) cancelAnimationFrame(chipsRaf);
+  chipsRaf = null;
+}
+
+// Arrow buttons (PC)
+function scrollChips(direction) {
+  const box = document.querySelector('.chips-scroll-container');
+  if (!box) return;
+  stopChipsAutoScroll();
+  box.scrollBy({ left: direction * 160, behavior: 'smooth' });
+}
+
+// Any touch / click / wheel on the chips stops the auto-scroll
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.querySelector('.chips-scroll-container');
+  if (!box) return;
+  ['pointerdown', 'touchstart', 'wheel'].forEach(evt => {
+    box.addEventListener(evt, stopChipsAutoScroll, { passive: true });
+  });
+});
+
+
+
 // --- COPY ACCOUNT NUMBER ---
 function copyAccountNumber() {
   const RAW_NUMBER = "9988000582547";  // 🔴 replace with your account number (digits only, no spaces or dashes)
@@ -3921,6 +4024,7 @@ function goToContactSection() {
       
       const chatLog = document.getElementById('chatLog');
       chatLog.scrollTop = 0;
+      startChipsAutoScroll();  
     }
 
     function closeAIChat() {
@@ -3928,7 +4032,8 @@ function goToContactSection() {
       panel.classList.remove('active');
       
       // 🌟 Explicitly slide it down off-screen to clear any sub-pixel keyboard jitter
-      panel.style.transform = 'translateX(-50%) translateY(100%)'; 
+      panel.style.transform = 'translateX(-50%) translateY(100%)';
+      stopChipsAutoScroll(); 
     }
 
     function useSuggestion(text) {
