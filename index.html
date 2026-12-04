@@ -4769,6 +4769,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Full card-width swipe = 180° turn. Swipe left turns it forward.
     angle = Math.max(0, Math.min(180, base - (dx / width) * 180));
+    // After: swipe right opens, swipe left closes
+    angle = Math.max(0, Math.min(180, base + (dx / width) * 180));
     card.style.transform = `rotateY(${angle}deg)`;
   });
 
@@ -4782,6 +4784,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const moved = Math.abs(angle - base);
     const fast = base === 0 ? velocity < -FLICK_SPEED : velocity > FLICK_SPEED;
+    // After: a quick flick right opens, a quick flick left closes
+    const fast = base === 0 ? velocity > FLICK_SPEED : velocity < -FLICK_SPEED;
     const shouldFlip = !cancelled && (moved > FLIP_ANGLE || (fast && moved > 10));
 
     // Re-enable the transition, then hand control back to the CSS class
