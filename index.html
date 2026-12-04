@@ -2138,33 +2138,44 @@
 .gift-card {
   position: relative;
   width: 100%;
-  max-width: 360px;
-  max-height: 94dvh;
-  overflow-y: auto;
+  max-width: 340px;
+  max-height: 100dvh;
+  overflow-y: auto;            /* safety net only, should not be needed now */
   background: var(--cream);
   border: 2px solid var(--gold);
   border-radius: 14px;
-  padding: 14px 16px 18px 16px;
+  padding: 12px 14px 14px 14px;
   box-sizing: border-box;
   text-align: center;
   transform: translateY(20px);
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.gift-card .dress-image-title {
+  margin: 2px 30px 8px 30px;
+}
+
 #giftModal.active .gift-card { transform: translateY(0); }
 
+/* QR shrinks to fit the screen height, keeping its shape */
 .gift-qr {
-  width: 100%;
-  aspect-ratio: 902 / 1281;
-  max-height: calc(94dvh - 170px);
+  --qr-max-width: 300px;                       /* 🔧 maximum QR width on big screens */
+  width: auto;
+  height: auto;
+  max-width: min(100%, var(--qr-max-width));
+  max-height: calc(100dvh - 270px);            /* 🔧 space left for the other content */
   object-fit: contain;
   display: block;
-  margin: 0 auto 12px auto;
+  margin: 0 auto 10px auto;
   border-radius: 8px;
   background: #fff;
 }
 
-.gift-note { font-size: 11.5px; color: #666; line-height: 1.5; }
+.gift-note {
+  font-size: 11px;
+  color: #666;
+  line-height: 1.4;
+}
 
 .extra-guests-hint {
   display: block;
@@ -2179,15 +2190,15 @@
   background: var(--white);
   border: 1px dashed var(--gold);
   border-radius: 12px;
-  padding: 12px 12px 14px 12px;
-  margin-bottom: 12px;
+  padding: 10px 12px 12px 12px;
+  margin-bottom: 8px;
 }
-
+      
 .gift-account-bank {
   font-weight: 700;
   font-size: 13px;
   color: var(--maroon);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .gift-copy-btn {
@@ -2196,7 +2207,7 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 11px;
+  padding: 9px;
   background: var(--maroon);
   color: var(--gold);
   border: none;
@@ -2212,6 +2223,12 @@
 
 .gift-copy-btn:active { transform: scale(0.97); }
 .gift-copy-btn.copied { background: #2e8b57; color: #fff; }
+
+/* Very short screens: drop the note to make room for the QR */
+@media (max-height: 700px) {
+  .gift-note { display: none; }
+  .gift-qr { max-height: calc(100dvh - 215px); }
+}
 
   </style>
 </head>
@@ -2785,7 +2802,7 @@
   <div class="gift-card">
     <button type="button" class="dress-image-close" onclick="closeGiftModal()">✕</button>
     <div class="dress-image-title">DuitNow QR Gift</div>
-    <img src="https://lh3.googleusercontent.com/d/12T2xhuner9MK5jfkb6h2DkDuXLqt0ZLT" alt="DuitNow QR" class="gift-qr">
+    <img src="https://lh3.googleusercontent.com/d/12T2xhuner9MK5jfkb6h2DkDuXLqt0ZLT" alt="DuitNow QR" class="gift-qr" width="902" height="1281">
     <div class="gift-account-box">
       <div class="gift-account-bank" id="giftBankName">Touch n' Go eWallet</div>
       <button type="button" class="gift-copy-btn" id="giftCopyBtn" onclick="copyAccountNumber()">
