@@ -2174,6 +2174,69 @@
   line-height: 1.4;
 }
 
+
+.gift-account-box {
+  background: var(--white);
+  border: 1px dashed var(--gold);
+  border-radius: 12px;
+  padding: 12px 12px 14px 12px;
+  margin-bottom: 12px;
+}
+
+.gift-account-label {
+  font-family: 'Courier Prime', monospace;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #888;
+}
+
+.gift-account-bank {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--maroon);
+  margin-top: 4px;
+}
+
+.gift-account-holder {
+  font-size: 12px;
+  color: #555;
+  margin-top: 1px;
+}
+
+.gift-account-number {
+  font-family: 'Courier Prime', monospace;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: var(--dark-text);
+  margin: 8px 0 10px 0;
+  word-break: break-all;
+}
+
+.gift-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px;
+  background: var(--maroon);
+  color: var(--gold);
+  border: none;
+  border-radius: 25px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.gift-copy-btn:active { transform: scale(0.97); }
+.gift-copy-btn.copied { background: #2e8b57; color: #fff; }
+
   </style>
 </head>
 
@@ -2747,6 +2810,15 @@
     <button type="button" class="dress-image-close" onclick="closeGiftModal()">✕</button>
     <div class="dress-image-title">DuitNow QR Gift</div>
     <img src="https://lh3.googleusercontent.com/d/12T2xhuner9MK5jfkb6h2DkDuXLqt0ZLT" alt="DuitNow QR" class="gift-qr">
+    <div class="gift-account-box">
+      <div class="gift-account-label">Bank Account</div>
+      <div class="gift-account-bank" id="giftBankName">Touch 'n Go eWallet</div>
+      <div class="gift-account-holder" id="giftAccountHolder">MUHAMMAD AKMAL BIN KASHRY</div>
+      <div class="gift-account-number" id="giftAccountNumber">9988000582547</div>
+      <button type="button" class="gift-copy-btn" id="giftCopyBtn" onclick="copyAccountNumber()">
+        <i class="fa-regular fa-copy"></i> <span>Copy Account Number</span>
+      </button>
+    </div>
     <p class="gift-note">Your presence is the greatest gift. Gifts are never necessary, but if you wish to contribute, scan the QR above.</p>
   </div>
 </div>
@@ -2795,6 +2867,48 @@
 </div>
 
 <script>
+// --- COPY ACCOUNT NUMBER ---
+function copyAccountNumber() {
+  const RAW_NUMBER = "9988000582547";  // 🔴 replace with your account number (digits only, no spaces or dashes)
+
+  const btn = document.getElementById('giftCopyBtn');
+  const label = btn.querySelector('span');
+  const icon = btn.querySelector('i');
+
+  const done = () => {
+    btn.classList.add('copied');
+    icon.className = 'fa-solid fa-check';
+    label.innerText = 'Copied! Paste in your bank app';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      icon.className = 'fa-regular fa-copy';
+      label.innerText = 'Copy Account Number';
+    }, 2500);
+  };
+
+  const fallbackCopy = () => {
+    const t = document.createElement('textarea');
+    t.value = RAW_NUMBER;
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(t);
+    done();
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(RAW_NUMBER).then(done).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+}
+
+
+
+
+  
 document.addEventListener('DOMContentLoaded', () => {
   const btn = document.getElementById('emailInfoBtn');
   const bubble = document.getElementById('emailInfoBubble');
@@ -3832,6 +3946,26 @@ function goToContactSection() {
       sendChatMessage();
     }
 
+      function copyChatAccount(btn) {
+      const RAW_NUMBER = "9988000582547";  // 🔴 same account number
+      const original = btn.innerHTML;
+      const done = () => {
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+        setTimeout(() => { btn.innerHTML = original; }, 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(RAW_NUMBER).then(done);
+      } else {
+        const t = document.createElement('textarea');
+        t.value = RAW_NUMBER;
+        document.body.appendChild(t);
+        t.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(t);
+        done();
+      }
+    }
+
     function sendChatMessage() {
       const inputEl = document.getElementById('chatInput');
       const queryText = inputEl.value.trim();
@@ -3970,6 +4104,9 @@ function goToContactSection() {
             <div style="margin-top: 12px; text-align: center; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #eee;">
               <p style="font-size: 11px; color:#555; margin: 0 0 8px 0; font-weight: bold;">DuitNow QR Gift</p>
               <img src="https://lh3.googleusercontent.com/d/12T2xhuner9MK5jfkb6h2DkDuXLqt0ZLT" alt="Wedding QR" style="width: 100%; max-width: 220px; aspect-ratio: 902 / 1281; object-fit: contain; display: block; margin: 0 auto; border-radius: 4px;">
+              <button onclick="copyChatAccount(this)" style="margin-top: 10px; padding: 8px 14px; background: #582121; color: #C5A059; border: none; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer;">
+                <i class="fa-regular fa-copy"></i> Copy Account Number
+              </button>
             </div>
           `;
         }
