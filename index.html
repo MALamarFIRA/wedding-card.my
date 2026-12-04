@@ -8,6 +8,45 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <style>
+    /* --- SCROLL REVEAL ANIMATION --- */
+    :root {
+      --reveal-dur: 0.8s;     /* 🔧 animation length */
+      --reveal-dist: 28px;    /* 🔧 how far items slide */
+    }
+    
+    /* Stops sideways-sliding items from causing horizontal scroll */
+    body { overflow-x: clip; }
+    
+    /* Only hides items once JavaScript is ready, so nothing is lost if JS fails */
+    .reveal-ready .reveal {
+      opacity: 0;
+      transform: translateY(var(--reveal-dist));
+      transition: opacity var(--reveal-dur) ease,
+                  transform var(--reveal-dur) cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform;
+    }
+    
+    .reveal-ready .reveal.reveal-left  { transform: translateX(-24px); }
+    .reveal-ready .reveal.reveal-right { transform: translateX(24px); }
+    .reveal-ready .reveal.reveal-zoom  { transform: scale(0.9); }
+    
+    .reveal-ready .reveal.in {
+      opacity: 1;
+      transform: none;
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-ready .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+    }
+
+
+
+
+    
     :root {
       --maroon: #582121;
       --gold: #C5A059;
@@ -1843,13 +1882,13 @@
     .dresscode-sub {
       font-size: 12px;
       color: #666;
-      margin-bottom: 18px;d
+      margin-bottom: 18px;
       line-height: 1.5;
     }
     
     .dresscode-options {
       display: grid;
-      grid-template-columns: repeat(2d, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
       margin-bottom: 22px;
     }
@@ -2903,6 +2942,78 @@
 </div>
 
 <script>
+// --- SCROLL REVEAL ANIMATION ---
+const REVEAL_STAGGER = 110;   // 🔧 ms between items that appear together
+let revealStarted = false;
+
+// Step 1: tag the elements (runs on page load, hidden behind the splash)
+function prepareScrollReveal() {
+  const seen = new Set();
+  const tag = (selector, anim) => {
+    document.querySelectorAll(selector).forEach((el, i) => {
+      if (seen.has(el)) return;
+      seen.add(el);
+      el.classList.add('reveal');
+      const a = typeof anim === 'function' ? anim(i) : anim;
+      if (a) el.classList.add(a);
+    });
+  };
+
+  tag('.mobile-container > .btn, .due-date-text', '');
+  tag('.section-divider', 'reveal-zoom');
+  tag('.countdown-box', 'reveal-zoom');
+  tag('#calendarSection > *:not(br):not(hr)', '');           // each line of the letter
+  tag('.dresscode-title, .dresscode-card', '');
+  tag('.mobile-container > h3', '');                         // Wedding Timeline title
+  tag('.timeline-item', i => (i % 2 === 0 ? 'reveal-left' : 'reveal-right'));
+  tag('#contactSection h3, .contact-row', '');
+  tag('.letter-card:not(#calendarSection)', '');             // Live Wishes Wall
+  tag('.wish-button-container, footer', '');
+
+  document.documentElement.classList.add('reveal-ready');
+}
+
+// Step 2: start watching once the invitation is opened
+function startScrollReveal() {
+  if (revealStarted) return;
+  revealStarted = true;
+
+  const items = document.querySelectorAll('.reveal');
+  const classes = ['reveal', 'in', 'reveal-left', 'reveal-right', 'reveal-zoom'];
+
+  // Very old browsers: just show everything
+  if (!('IntersectionObserver' in window)) {
+    items.forEach(el => el.classList.remove(...classes));
+    return;
+  }
+
+  const io = new IntersectionObserver((entries) => {
+    let n = 0;
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const delay = n++ * REVEAL_STAGGER;
+
+      el.style.transitionDelay = delay + 'ms';
+      el.classList.add('in');
+      io.unobserve(el);                    // animate only once
+
+      // Clean up afterwards so the element behaves normally again
+      setTimeout(() => {
+        el.classList.remove(...classes);
+        el.style.transitionDelay = '';
+      }, 1400 + delay);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+
+  items.forEach(el => io.observe(el));
+}
+
+document.addEventListener('DOMContentLoaded', prepareScrollReveal);
+
+
+
+  
 // --- SUGGESTION CHIPS: AUTO-SCROLL + PC ARROWS ---
 let chipsRaf = null;
 let chipsPos = 0;
@@ -3386,7 +3497,8 @@ function goToContactSection() {
         if (splash.classList.contains("fade-out")) return;
 
         splash.classList.add("fade-out");
-        if (mainContent) mainContent.classList.add("active"); 
+        if (mainContent) mainContent.classList.add("active");
+        setTimeout(startScrollReveal, 350);   // 🟢 NEW: start the scroll animations
         document.body.classList.remove("no-scroll");
       
         // Direct Play inside the active sliding event framework
