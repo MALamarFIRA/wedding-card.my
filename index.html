@@ -2318,6 +2318,10 @@
   transition: none !important;
 }
 
+.reveal-ready .reveal:not(.in) {
+  transition-duration: 0.45s, 0.45s;
+}
+
   </style>
 </head>
 
@@ -2984,36 +2988,36 @@ function prepareScrollReveal() {
   document.documentElement.classList.add('reveal-ready');
 }
 
-// Step 2: start watching once the invitation is opened
+// Step 2: watch the elements. They animate IN when they enter the screen
+// and animate OUT when they leave through the bottom (scrolling up).
 function startScrollReveal() {
   if (revealStarted) return;
   revealStarted = true;
 
   const items = document.querySelectorAll('.reveal');
-  const classes = ['reveal', 'in', 'reveal-left', 'reveal-right', 'reveal-zoom'];
 
   // Very old browsers: just show everything
   if (!('IntersectionObserver' in window)) {
-    items.forEach(el => el.classList.remove(...classes));
+    items.forEach(el => el.classList.add('in'));
     return;
   }
 
   const io = new IntersectionObserver((entries) => {
     let n = 0;
     entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
       const el = entry.target;
-      const delay = n++ * REVEAL_STAGGER;
 
-      el.style.transitionDelay = delay + 'ms';
-      el.classList.add('in');
-      io.unobserve(el);                    // animate only once
-
-      // Clean up afterwards so the element behaves normally again
-      setTimeout(() => {
-        el.classList.remove(...classes);
-        el.style.transitionDelay = '';
-      }, 1400 + delay);
+      if (entry.isIntersecting) {
+        // Entering: fade/slide in, staggered
+        el.style.transitionDelay = (n++ * REVEAL_STAGGER) + 'ms';
+        el.classList.add('in');
+      } else if (entry.boundingClientRect.top > 0) {
+        // Left through the BOTTOM edge (user scrolled up): fade/slide out
+        el.style.transitionDelay = '0ms';
+        el.classList.remove('in');
+      }
+      // Left through the TOP edge (user scrolled down): stay as is,
+      // so nothing flickers while the guest reads on.
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
 
