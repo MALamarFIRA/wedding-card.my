@@ -4720,7 +4720,7 @@ document.addEventListener('keydown', function (e) {
   }
 
 
-  // --- PASSPORT: SWIPE TO FLIP (follows the finger, tap still works) ---
+// --- PASSPORT: SWIPE LEFT OR RIGHT TO FLIP (follows the finger, tap still works) ---
 document.addEventListener('DOMContentLoaded', () => {
   const card = document.getElementById('passportFlipCard');
   if (!card) return;
@@ -4728,12 +4728,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const START_THRESHOLD = 8;   // 🔧 px of sideways movement before a drag begins
   const FLIP_ANGLE = 60;       // 🔧 degrees past which release completes the flip
   const FLICK_SPEED = 0.5;     // 🔧 px/ms; a quick flick also flips
+  const FLIP_MS = 700;         // matches the 0.7s transition in your CSS
 
-  let tracking = false, dragging = false, pid = null;
+  let tracking = false, dragging = false, animating = false, pid = null;
   let startX = 0, startY = 0, lastX = 0, lastT = 0;
   let velocity = 0, base = 0, width = 1, angle = 0;
+  let settleTimer = null;
+
+  // Hand control back to the CSS class without any visible jump
+  function settle(goFlipped) {
+    clearTimeout(settleTimer);
+    card.classList.add('is-dragging');            // transition off
+    card.classList.toggle('flipped', goFlipped);
+    card.style.transform = '';
+    void card.offsetWidth;                         // apply instantly
+    card.classList.remove('is-dragging');          // transition back on
+  }
 
   card.addEventListener('pointerdown', (e) => {
+    if (animating) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     tracking = true;
     dragging = false;
@@ -4771,30 +4784,47 @@ document.addEventListener('DOMContentLoaded', () => {
     lastX = e.clientX;
     lastT = now;
 
-    // Full card-width swipe = 180° turn. Swipe left turns it forward.
-    angle = Math.max(0, Math.min(180, base + (dx / width) * 180));
+    // Either direction: up to a half turn each way from where it started
+    angle = Math.max(base - 180, Math.min(base + 180, base + (dx / width) * 180));
     card.style.transform = `rotateY(${angle}deg)`;
   });
 
   function finishDrag(cancelled) {
     if (!tracking) return;
     tracking = false;
-    if (!dragging) return;          // it was a plain tap, so the onclick handles it
+    if (!dragging) return;          // plain tap, so the onclick handles it
     dragging = false;
 
     if (card.hasPointerCapture(pid)) card.releasePointerCapture(pid);
 
-    const moved = Math.abs(angle - base);
-    const fast = base === 0 ? velocity > FLICK_SPEED : velocity < -FLICK_SPEED;
-    const shouldFlip = !cancelled && (moved > FLIP_ANGLE || (fast && moved > 10));
+    const delta = angle - base;
+    const moved = Math.abs(delta);
+    const dir = Math.sign(delta);   // +1 = dragged right, -1 = dragged left
+    const fast = Math.abs(velocity) > FLICK_SPEED && Math.sign(velocity) === dir && moved > 10;
+    const shouldFlip = !cancelled && (moved > FLIP_ANGLE || fast);
 
-    // Re-enable the transition, then hand control back to the CSS class
-    card.classList.remove('is-dragging');
-    void card.offsetWidth;          // force reflow so it animates from where the finger left it
-    card.style.transform = '';
-
+    // Finish the turn in the direction the finger was moving
+    const target = shouldFlip ? base + dir * 180 : base;
     const goFlipped = shouldFlip ? base === 0 : base === 180;
-    card.classList.toggle('flipped', goFlipped);
+
+    card.classList.remove('is-dragging');   // transition on
+    void card.offsetWidth;
+    card.style.transform = `rotateY(${target}deg)`;
+    animating = true;
+
+    let done = false;
+    const end = () => {
+      if (done) return;
+      done = true;
+      animating = false;
+      card.removeEventListener('transitionend', onEnd);
+      settle(goFlipped);
+    };
+    const onEnd = (ev) => {
+      if (ev.target === card && ev.propertyName === 'transform') end();
+    };
+    card.addEventListener('transitionend', onEnd);
+    settleTimer = setTimeout(end, FLIP_MS + 100);   // safety net
 
     // Block the click that follows a drag (including links inside the card)
     passportDragMoved = true;
