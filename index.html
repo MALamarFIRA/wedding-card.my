@@ -2957,13 +2957,14 @@
 
 <script>
 // --- VISIT TRACKING ---
+// --- VISIT TRACKING ---
+const TRACK_URL = "https://script.google.com/macros/s/AKfycbzI-ENWNr5K1naIwyvpCgd7wi_g87ez1Z81gJsdkxJ09Lu80SyZ0yPkVdhoeKUKKwnZ/exec";
+
 function trackEvent(type) {
   try {
-    // Visit the page once with ?owner to stop counting your own views on that device
     if (new URLSearchParams(location.search).has('owner')) localStorage.setItem('wc_owner', '1');
     if (localStorage.getItem('wc_owner')) return;
 
-    // Count each type only once per browser session (refreshing doesn't inflate it)
     const key = 'wc_sent_' + type;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
@@ -2974,7 +2975,7 @@ function trackEvent(type) {
       localStorage.setItem('wc_vid', vid);
     }
 
-    fetch("https://script.google.com/macros/s/AKfycbzI-ENWNr5K1naIwyvpCgd7wi_g87ez1Z81gJsdkxJ09Lu80SyZ0yPkVdhoeKUKKwnZ/exec", {
+    fetch(TRACK_URL, {
       method: "POST",
       mode: "cors",
       headers: { "Content-Type": "text/plain" },
@@ -2984,6 +2985,25 @@ function trackEvent(type) {
         visitorId: vid,
         ua: navigator.userAgent,
         ref: document.referrer
+      })
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+function trackEventAlways(type, extra) {
+  try {
+    if (localStorage.getItem('wc_owner')) return;
+    const vid = localStorage.getItem('wc_vid') || '';
+    fetch(TRACK_URL, {
+      method: "POST",
+      mode: "cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({
+        action: "trackView",
+        type: type + (extra ? ':' + extra : ''),
+        visitorId: vid,
+        ua: navigator.userAgent,
+        ref: ''
       })
     }).catch(() => {});
   } catch (e) {}
@@ -3647,6 +3667,7 @@ function goToContactSection() {
       
       const currentDate = new Date();
       const deadlineDate = new Date(RSVP_DUE_DATE);
+      trackEvent('rsvp_open');
       
       // If the deadline has passed, trigger our gorgeous custom popup engine
       if (currentDate > deadlineDate) {
@@ -3783,6 +3804,7 @@ function goToContactSection() {
       const attendanceField = document.getElementById('attendance');
       const guestNameInput = document.getElementById('guestName');
       const badge = document.getElementById('attendanceSummaryBadge');
+      trackEvent('rsvp_choice_' + val);
 
       attendanceField.value = val;
 
@@ -4106,7 +4128,8 @@ function goToContactSection() {
       };
     
       const webAppUrl = "https://script.google.com/macros/s/AKfycbzI-ENWNr5K1naIwyvpCgd7wi_g87ez1Z81gJsdkxJ09Lu80SyZ0yPkVdhoeKUKKwnZ/exec"; 
-    
+      trackEvent('rsvp_submit_click');
+
       fetch(webAppUrl, {
         method: "POST",
         mode: "cors",
@@ -4153,6 +4176,7 @@ function goToContactSection() {
       })
       .catch(err => {
         console.error("Submission error:", err);
+        trackEventAlways('rsvp_network_error');
         alert("Connection error."); 
         submitBtn.innerText = originalText; submitBtn.disabled = false;
       });
