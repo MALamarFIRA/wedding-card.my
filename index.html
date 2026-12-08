@@ -2956,6 +2956,42 @@
 </div>
 
 <script>
+// --- VISIT TRACKING ---
+function trackEvent(type) {
+  try {
+    // Visit the page once with ?owner to stop counting your own views on that device
+    if (new URLSearchParams(location.search).has('owner')) localStorage.setItem('wc_owner', '1');
+    if (localStorage.getItem('wc_owner')) return;
+
+    // Count each type only once per browser session (refreshing doesn't inflate it)
+    const key = 'wc_sent_' + type;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+
+    let vid = localStorage.getItem('wc_vid');
+    if (!vid) {
+      vid = 'v' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('wc_vid', vid);
+    }
+
+    fetch("https://script.google.com/macros/s/AKfycbzI-ENWNr5K1naIwyvpCgd7wi_g87ez1Z81gJsdkxJ09Lu80SyZ0yPkVdhoeKUKKwnZ/exec", {
+      method: "POST",
+      mode: "cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({
+        action: "trackView",
+        type: type,
+        visitorId: vid,
+        ua: navigator.userAgent,
+        ref: document.referrer
+      })
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', () => trackEvent('visit'));
+
+
 // --- SCROLL REVEAL ANIMATION ---
 const REVEAL_STAGGER = 110;   // 🔧 ms between items that appear together
 let revealStarted = false;
@@ -3511,6 +3547,7 @@ function goToContactSection() {
         if (splash.classList.contains("fade-out")) return;
 
         splash.classList.add("fade-out");
+        trackEvent('open');   // 🟢 guest tapped the splash and opened the card
         if (mainContent) mainContent.classList.add("active");
         setTimeout(startScrollReveal, 350);   // 🟢 NEW: start the scroll animations
         document.body.classList.remove("no-scroll");
