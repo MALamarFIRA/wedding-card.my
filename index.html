@@ -3946,82 +3946,47 @@ function goToContactSection() {
     // 🟢 SLOWER SPEED: Steady, easy-to-read drift
     const scrollSpeed = 0.25; 
 
-    function startWishAutoScroll() {
-      const wall = document.getElementById('liveWishesWall');
-      if (!wall) return;
-    
-      // 🟢 If content doesn't overflow, don't animate at all
-      if (originalTotalHeight <= wall.clientHeight) {
-        if (carouselTimer) cancelAnimationFrame(carouselTimer);
-        return;
-      }
-    
-      wall.style.scrollBehavior = 'auto';
+  // --- WISHES WALL: scroll down, pause, scroll back up (no cloned items) ---
+let wishDir = 1;
+let wishPauseUntil = 0;
+const WISH_END_PAUSE = 1500;   // 🔧 ms to pause at the top and bottom
 
-      function renderFrame() {
-        if (autoScrollPaused) {
-          carouselTimer = requestAnimationFrame(renderFrame);
-          return;
-        }
+// Kept so existing calls still work. It now only removes any old copies.
+function setupSeamlessClones() {
+  const wall = document.getElementById('liveWishesWall');
+  if (!wall) return;
+  wall.querySelectorAll('.cloned-bubble').forEach(el => el.remove());
+}
 
-        const loopBoundary = originalTotalHeight > 0 ? originalTotalHeight : (wall.scrollHeight / 2);
-        
-        if (loopBoundary <= 0) {
-          carouselTimer = requestAnimationFrame(renderFrame);
-          return;
-        }
-        
-        // Accumulate scroll shifts via memory variable to prevent pixel rounding dropping down to 0
-        preciseScrollTop += scrollSpeed;
+function startWishAutoScroll() {
+  const wall = document.getElementById('liveWishesWall');
+  if (!wall) return;
 
-        // 🟢 SEAMLESS LOOP RESET: Instantly reset back to 0 the millisecond it rolls past original items
-        if (preciseScrollTop >= loopBoundary) {
-          preciseScrollTop = 0;
-        }
+  if (carouselTimer) cancelAnimationFrame(carouselTimer);
+  wall.style.scrollBehavior = 'auto';
 
-        wall.scrollTop = preciseScrollTop;
-        carouselTimer = requestAnimationFrame(renderFrame);
-      }
+  function frame(now) {
+    const max = wall.scrollHeight - wall.clientHeight;   // measured every frame, never stale
 
-      if (carouselTimer) cancelAnimationFrame(carouselTimer);
-      carouselTimer = requestAnimationFrame(renderFrame);
-    }
+    if (max > 4 && !autoScrollPaused && now >= wishPauseUntil) {
+      preciseScrollTop += scrollSpeed * wishDir;
 
-    function setupSeamlessClones() {
-      const wall = document.getElementById('liveWishesWall');
-      if (!wall || wall.children.length === 0) return;
-    
-      const originalBubbles = wall.querySelectorAll('.wish-bubble:not(.cloned-bubble)');
-    
-      // Remove any old clones first so we measure only the real content
-      wall.querySelectorAll('.cloned-bubble').forEach(el => el.remove());
-    
-      originalTotalHeight = 0;
-      originalBubbles.forEach((item, index) => {
-        originalTotalHeight += item.getBoundingClientRect().height;
-        if (index < originalBubbles.length - 1) {
-          originalTotalHeight += 15; // gap
-        }
-      });
-    
-      const containerHeight = wall.clientHeight; // e.g. 250px
-    
-      // 🟢 Only clone + loop if the real content is actually taller than the visible box
-      if (originalTotalHeight <= containerHeight) {
-        wall.dataset.looped = "false";
-        if (carouselTimer) cancelAnimationFrame(carouselTimer);
-        wall.scrollTop = 0;
+      if (preciseScrollTop >= max) {
+        preciseScrollTop = max;
+        wishDir = -1;
+        wishPauseUntil = now + WISH_END_PAUSE;
+      } else if (preciseScrollTop <= 0) {
         preciseScrollTop = 0;
-        return; // don't clone, don't scroll — nothing to loop
+        wishDir = 1;
+        wishPauseUntil = now + WISH_END_PAUSE;
       }
-    
-      originalBubbles.forEach(item => {
-        const clone = item.cloneNode(true);
-        clone.classList.add('cloned-bubble');
-        wall.appendChild(clone);
-      });
-      wall.dataset.looped = "true";
+      wall.scrollTop = preciseScrollTop;
     }
+    carouselTimer = requestAnimationFrame(frame);
+  }
+  carouselTimer = requestAnimationFrame(frame);
+}
+
 
     function handleUserInteraction() {
       autoScrollPaused = true;
@@ -4751,7 +4716,7 @@ document.addEventListener('keydown', function (e) {
           `;
           
           wall.insertBefore(newWish, wall.firstChild);
-          wall.scrollTo({ top: 0, behavior: 'smooth' });
+          preciseScrollTop = 0; wishDir = 1; wall.scrollTop = 0;
         }
       } else {
         alert("Oops, something went wrong saving your wish.");
