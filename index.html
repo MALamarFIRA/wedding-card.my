@@ -2956,6 +2956,21 @@
 </div>
 
 <script>
+// --- LINK CLICK TRACKING (one listener covers every link) ---
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href]');
+  if (!a) return;
+  const href = a.getAttribute('href') || '';
+
+  if (href.includes('pampam.city'))              trackEvent('btn_travel_guide');
+  else if (href.includes('wa.me/601110703042'))  trackEventAlways('click_whatsapp_akmal');
+  else if (href.includes('wa.me/601125073990'))  trackEventAlways('click_whatsapp_musfirah');
+  else if (href.includes('google.com/calendar')) trackEvent('cal_add_google');
+  else if (href.startsWith('data:text/calendar')) trackEvent('cal_add_apple');
+  else if (href.includes('maps.app.goo.gl'))     trackEvent('click_google_maps');
+  else if (href.includes('waze.com'))            trackEvent('click_waze');
+}, true);
+  
 // --- VISIT TRACKING ---
 const TRACK_URL = "https://script.google.com/macros/s/AKfycbzI-ENWNr5K1naIwyvpCgd7wi_g87ez1Z81gJsdkxJ09Lu80SyZ0yPkVdhoeKUKKwnZ/exec";
 
@@ -3141,6 +3156,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // --- COPY ACCOUNT NUMBER ---
 function copyAccountNumber() {
+  trackEventAlways('gift_copy_account');
   const RAW_NUMBER = "9988000582547";  // 🔴 replace with your account number (digits only, no spaces or dashes)
 
   const btn = document.getElementById('giftCopyBtn');
@@ -3232,6 +3248,7 @@ function closeMoreModal() { document.getElementById('moreModal').classList.remov
 
 // Send Gift -> show QR popup
 function openGiftFromMore() {
+  trackEvent('btn_send_gift');
   closeMoreModal();
   savedScrollTop = window.pageYOffset || document.documentElement.scrollTop;
   document.getElementById('giftModal').classList.add('active');
@@ -3250,6 +3267,7 @@ function closeGiftModalOnBackdrop(event) {
 
 // Contact -> scroll to the Contact Us section
 function goToContactSection() {
+  trackEvent('btn_contact');
   closeMoreModal();
   setTimeout(() => {
     const section = document.getElementById('contactSection');
@@ -3259,6 +3277,7 @@ function goToContactSection() {
 
   // --- COPY VENUE + OPEN GRAB ---
   function openGrabToVenue() {
+    trackEvent('btn_grab');
     const VENUE_TEXT = "Eastwood Valley Golf & Country Club - Club House";
   
     // 1. Copy venue name (works inside a tap/click)
@@ -4152,7 +4171,10 @@ function startWishAutoScroll() {
     }
 
     // Modal Window Controllers
-    function openCalendarModal() { document.getElementById('calendarModal').classList.add('active'); }
+    function openCalendarModal() {
+      trackEvent('btn_calendar');
+      document.getElementById('calendarModal').classList.add('active');
+    }
     function closeCalendarModal() { document.getElementById('calendarModal').classList.remove('active'); }
 
     // Contact Window Controllers
@@ -4165,6 +4187,7 @@ function startWishAutoScroll() {
 
     // --- AI CHAT SYSTEM ACTION HOOKS ---
     function openAIModal() {
+      trackEvent('btn_ask_ai');
       const panel = document.getElementById('aiChatPanel');
       
       // 🌟 Keeps the layout locked to the center-top view frame smoothly
@@ -4221,6 +4244,7 @@ function startWishAutoScroll() {
       const suggestionsBoard = document.getElementById('centralSuggestions');
 
       if (!queryText) return;
+      trackEventAlways('ai_message_sent');
 
       const lowerText = queryText.toLowerCase();
       if (
@@ -4606,6 +4630,7 @@ function startWishAutoScroll() {
   };
 
 function openDressImage(key) {
+  trackEvent('btn_dresscode_' + key);
   const data = dressImages[key];
   if (!data) return;
 
