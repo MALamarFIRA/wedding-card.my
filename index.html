@@ -2964,6 +2964,11 @@
 </div>
 
 <script>
+function maskName(name) {
+  const parts = String(name || '').trim().split(/\s+/);
+  if (parts.length <= 1) return parts[0] || '';
+  return parts[0] + ' ****';
+}
 // --- LINK CLICK TRACKING (one listener covers every link) ---
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href]');
@@ -4144,7 +4149,7 @@ function startWishAutoScroll() {
             const newWish = document.createElement('div');
             newWish.className = 'wish-bubble';
             newWish.innerHTML = `
-              <div class="wish-author"><span>${escapeHtml(formData.name)}</span></div>
+              <div class="wish-author"><span>${escapeHtml(maskName(formData.name))}</span></div>
               <div class="wish-text">"${escapeHtml(rawWishes)}"</div>
             `;
             
@@ -4744,7 +4749,7 @@ document.addEventListener('keydown', function (e) {
           const newWish = document.createElement('div');
           newWish.className = 'wish-bubble';
           newWish.innerHTML = `
-            <div class="wish-author"><span>${escapeHtml(nameInput)}</span></div>
+            <div class="wish-author"><span>${escapeHtml(maskName(nameInput))}</span></div>
             <div class="wish-text">"${escapeHtml(wishInput)}"</div>
           `;
           
