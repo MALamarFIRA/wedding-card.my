@@ -3891,6 +3891,7 @@ function goToContactSection() {
     function handlePassportCardFlip(event) {
       if (passportDragMoved) return;
       if (event.target.closest('.barcode-area') || event.target.closest('#mapSelectionMenu')) return;
+      trackEvent('passport_flip');
       document.getElementById('passportFlipCard').classList.toggle('flipped');
     }
 
@@ -4864,6 +4865,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dir = Math.sign(delta);   // +1 = dragged right, -1 = dragged left
     const fast = Math.abs(velocity) > FLICK_SPEED && Math.sign(velocity) === dir && moved > 10;
     const shouldFlip = !cancelled && (moved > FLIP_ANGLE || fast);
+    if (shouldFlip) trackEvent('passport_flip');
 
     // Finish the turn in the direction the finger was moving
     const target = shouldFlip ? base + dir * 180 : base;
