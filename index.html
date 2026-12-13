@@ -2360,6 +2360,39 @@
   transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s, visibility 0.2s;
 }
 
+/* Ask AI button: attention effect while the hint is visible */
+.nav-item.ai-bump.ai-attention .ai-circle {
+  border-color: #ffffff;
+  animation: aiPulse 1.2s ease-in-out infinite;
+}
+
+.nav-item.ai-bump.ai-attention i {
+  animation: aiWiggle 1.2s ease-in-out infinite;
+}
+
+@keyframes aiPulse {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+    box-shadow: 0 4px 12px rgba(186, 12, 47, 0.35),
+                0 0 0 0 rgba(186, 12, 47, 0.45);
+  }
+  50% {
+    transform: scale(1.12) translateY(-2px);
+    box-shadow: 0 6px 18px rgba(186, 12, 47, 0.5),
+                0 0 0 10px rgba(186, 12, 47, 0);
+  }
+}
+
+@keyframes aiWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(15deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item.ai-bump.ai-attention .ai-circle,
+  .nav-item.ai-bump.ai-attention i { animation: none; }
+}
+
 .ai-hint.show-bubble {
   opacity: 1;
   visibility: visible;
@@ -3022,13 +3055,15 @@ const AI_HINT_MS    = 5000;   // 🔧 how long the hint stays
 function showAiHint() {
   if (aiHintShown) return;
   const panel = document.getElementById('aiChatPanel');
-  if (panel && panel.classList.contains('active')) return;   // chat already open
+  if (panel && panel.classList.contains('active')) return;
   aiHintShown = true;
 
   setTimeout(() => {
     const hint = document.getElementById('aiHintBubble');
+    const btn  = document.querySelector('.nav-item.ai-bump');
     if (!hint) return;
     hint.classList.add('show-bubble');
+    if (btn) btn.classList.add('ai-attention');   // 👈 add
     trackEvent('ai_hint_shown');
     setTimeout(hideAiHint, AI_HINT_MS);
   }, AI_HINT_DELAY);
@@ -3036,7 +3071,9 @@ function showAiHint() {
 
 function hideAiHint() {
   const hint = document.getElementById('aiHintBubble');
+  const btn  = document.querySelector('.nav-item.ai-bump');
   if (hint) hint.classList.remove('show-bubble');
+  if (btn) btn.classList.remove('ai-attention');  // 👈 add
 }
 
   
