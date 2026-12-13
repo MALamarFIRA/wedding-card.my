@@ -2966,8 +2966,8 @@
 <script>
 function maskName(name) {
   const parts = String(name || '').trim().split(/\s+/);
-  if (parts.length <= 1) return parts[0] || '';
-  return parts[0] + ' ****';
+  if (parts.length <= 2) return parts.join(' ');
+  return parts[0] + ' ' + parts[1] + ' ****';
 }
 // --- LINK CLICK TRACKING (one listener covers every link) ---
 document.addEventListener('click', (e) => {
