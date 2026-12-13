@@ -2339,6 +2339,45 @@
   transition-duration: 0.45s, 0.45s;
 }
 
+.ai-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 28px);   /* 🔧 raise/lower to sit just above the button */
+  transform: translateX(-50%) translateY(10px) scale(0.9);
+  background: #ffffff;
+  border: 2px solid #ba0c2f;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ba0c2f;
+  white-space: nowrap;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 5;
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s, visibility 0.2s;
+}
+
+.ai-hint.show-bubble {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* little tail pointing down at the button */
+.ai-hint::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -7px;
+  border-width: 7px 7px 0;
+  border-style: solid;
+  border-color: #ba0c2f transparent;
+}
+
   </style>
 </head>
 
@@ -2954,6 +2993,7 @@
   </a>
 
   <div class="nav-bump-wrapper">
+    <div id="aiHintBubble" class="ai-hint">Got a question? Ask me! ✨</div>
     <a href="javascript:void(0);" onclick="openAIModal()" class="nav-item ai-bump">
       <div class="ai-circle">
         <i class="fa-solid fa-wand-magic-sparkles"></i>
@@ -2974,6 +3014,32 @@
 </div>
 
 <script>
+// --- ASK AI HINT: shows once, after the guest first flips the passport ---
+let aiHintShown = false;
+const AI_HINT_DELAY = 700;    // 🔧 ms to wait so the flip finishes first
+const AI_HINT_MS    = 5000;   // 🔧 how long the hint stays
+
+function showAiHint() {
+  if (aiHintShown) return;
+  const panel = document.getElementById('aiChatPanel');
+  if (panel && panel.classList.contains('active')) return;   // chat already open
+  aiHintShown = true;
+
+  setTimeout(() => {
+    const hint = document.getElementById('aiHintBubble');
+    if (!hint) return;
+    hint.classList.add('show-bubble');
+    trackEvent('ai_hint_shown');
+    setTimeout(hideAiHint, AI_HINT_MS);
+  }, AI_HINT_DELAY);
+}
+
+function hideAiHint() {
+  const hint = document.getElementById('aiHintBubble');
+  if (hint) hint.classList.remove('show-bubble');
+}
+
+  
 // --- CAT HINT: shows once when the Wishes Wall comes into view ---
 document.addEventListener('DOMContentLoaded', () => {
   const target = document.getElementById('liveWishesWall');
@@ -3932,6 +3998,7 @@ function goToContactSection() {
       if (passportDragMoved) return;
       if (event.target.closest('.barcode-area') || event.target.closest('#mapSelectionMenu')) return;
       trackEvent('passport_flip');
+      showAiHint();
       document.getElementById('passportFlipCard').classList.toggle('flipped');
     }
 
@@ -4241,6 +4308,7 @@ function startWishAutoScroll() {
 
     // --- AI CHAT SYSTEM ACTION HOOKS ---
     function openAIModal() {
+      hideAiHint();
       trackEvent('btn_ask_ai');
       const panel = document.getElementById('aiChatPanel');
       
@@ -4907,7 +4975,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dir = Math.sign(delta);   // +1 = dragged right, -1 = dragged left
     const fast = Math.abs(velocity) > FLICK_SPEED && Math.sign(velocity) === dir && moved > 10;
     const shouldFlip = !cancelled && (moved > FLIP_ANGLE || fast);
-    if (shouldFlip) trackEvent('passport_flip');
+    if (shouldFlip) { trackEvent('passport_flip'); showAiHint(); }
 
     // Finish the turn in the direction the finger was moving
     const target = shouldFlip ? base + dir * 180 : base;
