@@ -1582,6 +1582,15 @@
       visibility: hidden;
       transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s, visibility 0.2s;
     }
+
+    .cat-hint {
+      width: auto;
+      white-space: nowrap;
+      padding: 8px 12px;
+      font-weight: 600;
+      color: #ba0c2f;
+      pointer-events: none;
+    }
     
     .cat-bubble.show-bubble {
       opacity: 1 !important;
@@ -2928,6 +2937,7 @@
 
   <div id="catTrack">
     <div id="hiddenCatWrapper">
+      <div id="catHintBubble" class="cat-bubble cat-hint">Tap me! 🐾</div>
       <div id="catSpeechBubble" class="cat-bubble">
         🐱 Mrrp, meow-meow? 
         <a href="https://www.pampam.city/things-do-miri-CqTqyoIqbGx8gORr6tgd" target="_blank" rel="noopener noreferrer" style="color: #ba0c2f; font-weight: bold; text-decoration: none;">click here! ✨</a>
@@ -2964,6 +2974,36 @@
 </div>
 
 <script>
+// --- CAT HINT: shows once when the Wishes Wall comes into view ---
+document.addEventListener('DOMContentLoaded', () => {
+  const target = document.getElementById('liveWishesWall');
+  const hint   = document.getElementById('catHintBubble');
+  const walker = document.getElementById('hiddenCatWrapper');
+  const msg    = document.getElementById('catSpeechBubble');
+  if (!target || !hint || !walker || !msg || !('IntersectionObserver' in window)) return;
+
+  const HINT_MS = 4000;   // 🔧 how long the hint stays
+
+  function hideHint() {
+    hint.classList.remove('show-bubble');
+    if (!msg.classList.contains('show-bubble')) walker.classList.remove('cat-paused');
+  }
+  window.hideCatHint = hideHint;
+
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    io.disconnect();                                   // only once per visit
+    if (msg.classList.contains('show-bubble')) return; // guest already opened the cat
+
+    hint.classList.add('show-bubble');
+    walker.classList.add('cat-paused');                // stop walking so it's easy to tap
+    trackEvent('cat_hint_shown');
+    setTimeout(hideHint, HINT_MS);
+  }, { threshold: 0.5 });
+
+  io.observe(target);
+});
+
 function maskName(name) {
   const parts = String(name || '').trim().split(/\s+/);
   if (parts.length <= 2) return parts.join(' ');
@@ -4461,10 +4501,12 @@ function startWishAutoScroll() {
 
     // --- ADDITIONAL CAT COMPONENT HANDLER LOGIC ---
     function toggleCatMessage() {
+      if (window.hideCatHint) hideCatHint();
+      trackEvent('btn_cat');
       const bubble = document.getElementById('catSpeechBubble');
       const walker = document.getElementById('hiddenCatWrapper');
       const isOpen = bubble.classList.toggle('show-bubble');
-      walker.classList.toggle('cat-paused', isOpen); // pause walking while message is open
+      walker.classList.toggle('cat-paused', isOpen);
     }
 
     function triggerAiFromCat(event) {
