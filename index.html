@@ -2393,6 +2393,23 @@
   .nav-item.ai-bump.ai-attention i { animation: none; }
 }
 
+/* --- PASSPORT PEEK HINT: small tilt after the splash to show it can flip --- */
+@keyframes passportPeek {
+  0%   { transform: rotateY(0deg); }
+  30%  { transform: rotateY(-35deg); }   /* 🔧 how far it peeks */
+  55%  { transform: rotateY(6deg); }
+  75%  { transform: rotateY(-10deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+.flip-card-inner.peek-hint {
+  animation: passportPeek 1.4s cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-card-inner.peek-hint { animation: none; }
+}
+
 .ai-hint.show-bubble {
   opacity: 1;
   visibility: visible;
@@ -3077,6 +3094,53 @@ function hideAiHint() {
 }
 
   
+// --- PASSPORT PEEK HINT: tilts the passport after the splash so guests know it flips ---
+const PEEK_DELAY     = 1200;  // 🔧 ms after the splash closes before the first peek
+const PEEK_REPEAT_MS = 6000;  // 🔧 ms before peeking again if the guest hasn't flipped it
+const PEEK_TIMES     = 2;     // 🔧 how many peeks in total
+let peekCount = 0;
+let peekTimer = null;
+let passportTouched = false;
+
+function peekPassport() {
+  const card = document.getElementById('passportFlipCard');
+  if (!card || passportTouched || card.classList.contains('flipped')) return;
+
+  // Only peek while the passport is on screen; otherwise try again later
+  const r = card.getBoundingClientRect();
+  const onScreen = r.bottom > 80 && r.top < window.innerHeight - 80;
+
+  if (onScreen) {
+    card.classList.remove('peek-hint');
+    void card.offsetWidth;            // restart the animation
+    card.classList.add('peek-hint');
+    peekCount++;
+  }
+  if (peekCount < PEEK_TIMES) peekTimer = setTimeout(peekPassport, PEEK_REPEAT_MS);
+}
+
+function startPassportPeek() {
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(peekPassport, PEEK_DELAY);
+}
+
+function stopPassportPeek() {
+  passportTouched = true;
+  clearTimeout(peekTimer);
+  const card = document.getElementById('passportFlipCard');
+  if (card) card.classList.remove('peek-hint');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const card = document.getElementById('passportFlipCard');
+  if (!card) return;
+  // Guest touched the passport: stop hinting right away so it never fights a tap or swipe
+  card.addEventListener('pointerdown', stopPassportPeek);
+  card.addEventListener('animationend', (e) => {
+    if (e.animationName === 'passportPeek') card.classList.remove('peek-hint');
+  });
+});
+
 // --- CAT HINT: shows once when the Wishes Wall comes into view ---
 document.addEventListener('DOMContentLoaded', () => {
   const target = document.getElementById('liveWishesWall');
@@ -3744,6 +3808,7 @@ function goToContactSection() {
         trackEvent('open');   // 🟢 guest tapped the splash and opened the card
         if (mainContent) mainContent.classList.add("active");
         setTimeout(startScrollReveal, 350);   // 🟢 NEW: start the scroll animations
+        startPassportPeek();                  // 🟢 NEW: little tilt to hint the passport flips
         document.body.classList.remove("no-scroll");
       
         // Direct Play inside the active sliding event framework
