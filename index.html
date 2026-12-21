@@ -2428,6 +2428,126 @@
   border-color: #ba0c2f transparent;
 }
 
+      /* Responsive invitation — keep both sides of the passport in one grid cell. */
+    :root {
+      --screen: 100vh;
+      --inset: env(safe-area-inset-bottom, 0px);
+      --edge: clamp(12px, 4vw, 24px);
+    }
+    @supports (height: 100dvh) { :root { --screen: 100dvh; } }
+    html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(105px + var(--inset)); }
+    body, body.no-scroll { padding: 0; }
+    .mobile-container {
+      min-width: 0;
+      max-width: 564px;
+      padding: clamp(14px, 3vh, 36px) var(--edge) calc(156px + var(--inset));
+    }
+    #splashScreen { width: 100%; height: var(--screen); padding: var(--edge); overflow: auto; }
+    .splash-container { width: min(100%,480px); min-width: 0; margin: auto; }
+    #splashScreen h1 { font-size: clamp(24px,10vw,55px); line-height: 1.5; }
+    .slider-track-wrapper { padding: clamp(10px, 4vw, 20px); }
+    .input-container, #flightSlider, .flip-front, .flip-back, .polaroid,
+    .timeline-text, .dresscode-item, #chatInput, #paxCount { min-width: 0; }
+    .flip-card-inner { grid-template-columns: minmax(0,1fr); }
+    .passport-card { padding: 24px var(--edge); min-height: clamp(430px, 65svh, 620px); }
+    .passport-card h1 { font-size: clamp(24px, 7.8vw, 38px); }
+    .flight-path { margin: clamp(22px,5vh,52px) 0; }
+    .couple-names-main, .bp-names { font-size: clamp(17px,5.1vw,26px); }
+    .bp-body { padding: 14px var(--edge); }
+    .photo-gallery { width: 100%; max-width: min(420px, 46vh); margin-inline: auto; }
+    .bp-details-grid, .dresscode-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .bp-value, .msg, #liveWishesWall, .more-text { overflow-wrap: anywhere; }
+    .dummy-barcode { max-width: 100%; }
+    .countdown-box, .letter-card, .dresscode-card { padding-inline: var(--edge); }
+    .avoid-colors { gap: clamp(12px,5vw,26px); }
+    .timeline-content { padding-inline: 10px 16px; gap: 8px; }
+    .timeline-item:nth-child(even) .timeline-content { padding-inline: 16px 10px; }
+    .bottom-nav { max-width: 516px; }
+    .nav-bump-wrapper { width: clamp(54px,18vw,75px); }
+    .bottom-nav > .nav-item { min-height: 44px; }
+    .nav-item span { font-size: clamp(9px,2.85vw,11px); letter-spacing: .15px; }
+    .music-btn, .top-btn { right: max(8px, calc(50% - 320px)); }
+    .music-btn { bottom: calc(84px + var(--inset)); }
+    .top-btn { bottom: calc(138px + var(--inset)); }
+    #catTrack { --cat-size: clamp(44px,14vw,64px); }
+
+    /* Use the visible area when the keyboard or browser bars change height. */
+    .modal-backdrop, #rsvpModal, #wishModal, #dressImageModal, #giftModal, .ai-chat-panel {
+      width: 100%; top: var(--visible-top,0px); bottom: auto;
+      height: var(--visible-height,var(--screen)); min-height: 0;
+    }
+    .rsvp-modal, .wish-modal-card, .gift-card, .dress-image-card, .more-sheet,
+    #rsvpClosedModal > div {
+      max-height: calc(100% - 20px); overflow-y: auto; overscroll-behavior: contain;
+    }
+    #rsvpModal .rsvp-modal, .wish-modal-card {
+      width: calc(100% - 24px); max-width: 440px; padding: 24px var(--edge);
+      scroll-padding-block: 16px;
+    }
+    #calendarModal .rsvp-modal, #contactModal .rsvp-modal, #locationModal .rsvp-modal, .more-sheet {
+      padding: 28px var(--edge) calc(24px + var(--inset));
+    }
+    .ticket-header-block { gap: 8px; }
+    .ticket-header-badge { flex: none; }
+    .gift-qr { max-height: max(200px, calc(var(--screen) - 270px)); }
+    .attendance-choice-buttons { gap: clamp(12px,6vw,36px); }
+    .class-pax .tooltip-container { position: static; }
+    .class-pax .tooltip-box { left: 0; width: min(100%,260px); transform: none; }
+    .class-pax .tooltip-box::after { display: none; }
+    #rsvpForm input:not([type=checkbox]), #pureWishForm input, textarea { font-size: 16px !important; }
+    .chat-log { min-height: 0; }
+    .chat-log > * { flex-shrink: 0; }
+    .chips-arrow-left { left: -12px; }
+    .chips-arrow-right { right: -12px; }
+    @media (hover: hover) and (pointer: fine) {
+      .chips-wrapper { padding-inline: 20px; }
+    }
+    @media (max-width: 379px) {
+      .timeline-container::before, .timeline-dot { left: 14px; }
+      .timeline-item:nth-child(n) .timeline-content {
+        width: 100%; padding: 0 0 0 36px; flex-direction: row-reverse;
+        justify-content: flex-end; text-align: left; gap: 14px;
+      }
+      .timeline-item { margin-bottom: 22px; }
+      .bp-header, .due-date-text { letter-spacing: .4px; font-size: 11px; }
+      .bp-invite-text { letter-spacing: .4px; }
+      .dresscode-item span { font-size: 12px; }
+      .ticket-header-title { font-size: 13px; }
+    }
+    @media (min-width: 600px) {
+      .bp-details-grid, .timeline-text p { font-size: 14px; }
+      .bp-label, .flip-hint-text, .timer-label { font-size: 12px; }
+      .letter-card, .timeline-text h4 { font-size: 16px; }
+      .timer-num { font-size: 30px; }
+      .timeline-content { gap: 16px; }
+    }
+    @media (max-height: 480px) {
+      #splashScreen { padding-block: 8px; }
+      #splashScreen h1 { font-size: min(9vw, 13vh); line-height: 1.35; }
+      #splashScreen h2, #splashScreen p { margin-bottom: 6px; }
+      .slider-track-wrapper { padding-block: 4px; }
+      .slider-hint-text { margin-top: 8px; }
+      .photo-gallery { max-width: 240px; }
+      .chat-header, .chat-input-area, .chat-log { padding-block: 6px; }
+      .chat-human-fallback-wrapper { padding-block: 4px; gap: 4px; }
+    }
+    /* Leave room for the floating navigation on shorter phones. */
+    @media (max-height: 740px) and (max-width: 599px) {
+      .mobile-container { padding-top: 12px; }
+      .bp-header { padding: 9px; }
+      .bp-body { padding-block: 10px; }
+      .boarding-pass { padding-bottom: 4px; }
+      .photo-gallery { max-width: clamp(180px,34vh,250px); margin-bottom: 10px; }
+      .polaroid { padding: 5px 5px 8px; }
+      .polaroid-caption { margin-top: 5px; }
+      .bp-names { padding-bottom: 7px; margin-bottom: 7px; }
+      .bp-details-grid { gap: 8px; margin-bottom: 7px; }
+      .barcode-area { padding-top: 4px; }
+      .dummy-barcode { height: 30px; margin-top: 5px; }
+      .boarding-pass .flip-hint-text { margin-top: 8px !important; }
+      .flip-container { margin-bottom: 16px; }
+    }
+    .map-option, .calendar-option { padding-inline: 6px; min-width: 0; }
   </style>
 </head>
 
@@ -5116,5 +5236,21 @@ document.addEventListener('DOMContentLoaded', () => {
   }, true);
 });
   </script>
+<script>
+  // Keep fixed forms and chat above the software keyboard without disrupting pinch zoom.
+  (() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const root = document.documentElement.style;
+    function fitPanels() {
+      const normal = Math.abs(view.scale - 1) < 0.01;
+      root.setProperty('--visible-height', normal ? view.height + 'px' : '');
+      root.setProperty('--visible-top', normal ? view.offsetTop + 'px' : '');
+    }
+    view.addEventListener('resize', fitPanels);
+    view.addEventListener('scroll', fitPanels);
+    fitPanels();
+  })();
+</script>
 </body>
 </html>
